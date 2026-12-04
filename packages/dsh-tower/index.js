@@ -26,6 +26,19 @@ import net from 'node:net'
 import { homedir } from 'node:os'
 import { existsSync, mkdirSync, openSync, writeSync, closeSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import {
+  modesTool,
+  planTool,
+  goalTool,
+  swarmTool,
+  boostTool,
+  workflowTool,
+  teamworkTool,
+  scheduleTool,
+  browserTool,
+  learnTool,
+  registerModeCommands,
+} from './lib/modes.js'
 
 /** Cordis plugin name (reader-facing label in diagnostics). */
 export const name = 'dsh-tower'
@@ -34,7 +47,7 @@ export const name = 'dsh-tower'
 export const inject = ['tools', 'agents']
 
 /** Plugin version, mirroring package.json (a test keeps the two in step). */
-export const VERSION = '0.19.1'
+export const VERSION = '0.20.0'
 
 /**
  * Path of the active-project pointer written by `tower projects use`.
@@ -183,16 +196,27 @@ function towerFailure(args, error, stdout, stderr) {
   return failure
 }
 
-/** Run the tower CLI and parse its JSON output. */
-function runTower(settings, args) {
+function resolveExec(settings, args) {
   const usePython = !settings.towerBin || settings.towerBin === '__python__'
-  const file = usePython ? settings.python : settings.towerBin
-  const argv = usePython ? ['-m', 'control_tower', ...args] : args
+  if (usePython) {
+    return { file: settings.python || 'python', argv: ['-m', 'control_tower', ...args] }
+  }
+  const bin = String(settings.towerBin)
+  if (/\.(?:m|c)?js$/i.test(bin)) {
+    return { file: process.execPath, argv: [bin, ...args] }
+  }
+  return { file: bin, argv: args }
+}
+
+/** Run the tower CLI and parse its JSON output. */
+export function runTower(settings, args) {
+  const { file, argv } = resolveExec(settings, args)
+  const cwd = settings.workspace || process.cwd()
   return new Promise((resolvePromise, reject) => {
     execFile(
       file,
       argv,
-      { cwd: settings.workspace, timeout: settings.timeoutMs, maxBuffer: 64 * 1024 * 1024,
+      { cwd, timeout: settings.timeoutMs ?? 30 * 60 * 1000, maxBuffer: 64 * 1024 * 1024,
         env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' } },
       (error, stdout, stderr) => {
         const text = (stdout ?? '').trim()
@@ -238,11 +262,12 @@ export function parseJsonOutput(text) {
 }
 
 /** Fail early and clearly when the workspace is not a tower. */
-function assertWorkspace(settings) {
+export function assertWorkspace(settings) {
+  const ws = settings.workspace || process.cwd()
   const configCandidates = ['tower.toml', 'tower.yaml', 'tower.yml', 'tower.json']
-  if (!configCandidates.some((f) => existsSync(resolve(settings.workspace, f)))) {
+  if (!configCandidates.some((f) => existsSync(resolve(ws, f)))) {
     throw new Error(
-      `no tower config in ${settings.workspace} — run \`tower init .\` there, or set the plugin's \`workspace\` option`,
+      `no tower config in ${ws} — run \`tower init .\` there, or set the plugin's \`workspace\` option`,
     )
   }
 }
@@ -274,7 +299,9 @@ function summarizeDispatch(data) {
   return lines.join('\n')
 }
 
-const textOut = (text) => [{ type: 'text', text }]
+export function textOut(text) {
+  return [{ type: 'text', text }]
+}
 
 /**
  * Hoist per-property `required: true` flags into the object node's `required`
@@ -337,11 +364,13 @@ function normalizeParameters(parameters) {
 }
 
 /** Attach a tool definition, normalising both schemas for the harness. */
-const tool = (def) => ({
-  ...def,
-  parameters: normalizeParameters(def.parameters),
-  output: { ...def.output, schema: normalizeOutputSchema(def.output?.schema) },
-})
+export function tool(def) {
+  return {
+    ...def,
+    parameters: normalizeParameters(def.parameters),
+    output: { ...def.output, schema: normalizeOutputSchema(def.output?.schema) },
+  }
+}
 
 /**
  * Mount the five tower tools on `ctx.tools`.
@@ -543,14 +572,14 @@ export async function ensurePanel(cfg, deps = {}) {
  * wants to render — so the guide cannot use `runTower` (which rejects).
  */
 function runTowerText(settings, args, timeoutMs) {
-  const usePython = !settings.towerBin || settings.towerBin === '__python__'
-  const file = usePython ? settings.python : settings.towerBin
-  const argv = usePython ? ['-m', 'control_tower', ...args] : args
+  const { file, argv } = resolveExec(settings, args)
+  const cwd = settings.workspace || process.cwd()
+  const effectiveTimeout = timeoutMs ?? settings?.timeoutMs ?? 60_000
   return new Promise((resolve) => {
     execFile(
       file,
       argv,
-      { cwd: settings.workspace, timeout: timeoutMs ?? 60_000, maxBuffer: 20 * 1024 * 1024,
+      { cwd, timeout: effectiveTimeout, maxBuffer: 20 * 1024 * 1024,
         env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' } },
       (error, stdout, stderr) => {
         const code = typeof error?.code === 'number' ? error.code : error ? 1 : 0
@@ -640,7 +669,7 @@ function registerGuideCommand(ctx, cfg) {
       return { kind: 'error', text: 'Usage: /tower-guide（无参数）' }
     }
     try {
-      const run = await runTowerText(cfg, ['doctor'])
+      const run = await runTowerText(cfg, ['doctor'], cfg.timeoutMs)
       return { kind: 'success', text: buildTowerGuide(cfg, run) }
     } catch (error) {
       return { kind: 'error', text: `tower-guide failed: ${error?.message ?? error}` }
@@ -671,7 +700,21 @@ function registerGuideCommand(ctx, cfg) {
   return () => stop?.()
 }
 
-export { buildTowerGuide, runTowerText }
+export {
+  buildTowerGuide,
+  runTowerText,
+  modesTool,
+  planTool,
+  goalTool,
+  swarmTool,
+  boostTool,
+  workflowTool,
+  teamworkTool,
+  scheduleTool,
+  browserTool,
+  learnTool,
+  registerModeCommands,
+}
 
 export function apply(ctx, config = {}) {
   const cfg = settings(config)
@@ -691,6 +734,7 @@ export function apply(ctx, config = {}) {
     .catch(() => {})
   const disposers = [
     registerGuideCommand(ctx, cfg),
+    registerModeCommands(ctx, cfg),
     ctx.tools.register(kickoffTool(cfg)),
     ctx.tools.register(dispatchTool(cfg)),
     ctx.tools.register(restateOkTool(cfg)),
@@ -710,6 +754,16 @@ export function apply(ctx, config = {}) {
     ctx.tools.register(rolesTool(cfg)),
     ctx.tools.register(roleAddTool(cfg)),
     ctx.tools.register(roleRemoveTool(cfg)),
+    ctx.tools.register(modesTool(cfg)),
+    ctx.tools.register(planTool(cfg)),
+    ctx.tools.register(goalTool(cfg)),
+    ctx.tools.register(swarmTool(cfg)),
+    ctx.tools.register(boostTool(cfg)),
+    ctx.tools.register(workflowTool(cfg)),
+    ctx.tools.register(teamworkTool(cfg)),
+    ctx.tools.register(scheduleTool(cfg)),
+    ctx.tools.register(browserTool(cfg)),
+    ctx.tools.register(learnTool(cfg)),
   ]
   return () => {
     for (const dispose of disposers) dispose?.()

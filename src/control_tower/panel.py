@@ -413,9 +413,19 @@ def make_handler(cfg: TowerConfig, allow_projects: bool = False):
             if path == "/swarm":
                 from .panel_swarm import render as render_swarm
 
+                target = self._cfg_for(query, cfg)
                 lang = pick_lang(self.path.split("?", 1)[1] if "?" in self.path else "",
                                  self.headers.get("Accept-Language", ""))
-                self._send(200, render_swarm(cfg, lang).encode("utf-8"),
+                self._send(200, render_swarm(target, lang).encode("utf-8"),
+                           "text/html; charset=utf-8")
+                return
+            if path == "/modes":
+                from .panel_modes import render as render_modes
+
+                target = self._cfg_for(query, cfg)
+                lang = pick_lang(self.path.split("?", 1)[1] if "?" in self.path else "",
+                                 self.headers.get("Accept-Language", ""))
+                self._send(200, render_modes(target, lang).encode("utf-8"),
                            "text/html; charset=utf-8")
                 return
             if path in ("/", "/index.html", "/hq"):
@@ -475,6 +485,7 @@ def make_handler(cfg: TowerConfig, allow_projects: bool = False):
                            "application/json; charset=utf-8")
                 return
             if path == "/api/swarm":
+                from .panel_swarm import _display_name as _swarm_display_name
                 from .swarm import get_status as swarm_status
 
                 target = self._cfg_for(query, cfg)
@@ -486,6 +497,19 @@ def make_handler(cfg: TowerConfig, allow_projects: bool = False):
                 except ValueError:
                     tail = 50
                 payload = swarm_status(target, tail=tail)
+                payload.setdefault("project", target.name)
+                payload.setdefault("display_name", _swarm_display_name(target))
+                self._send(200, json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                           "application/json; charset=utf-8")
+                return
+            if path == "/api/modes":
+                from .panel_modes import build_modes_payload
+
+                target = self._cfg_for(query, cfg)
+                if target is None:
+                    self._send(404, b'{"error":"unknown project"}', "application/json")
+                    return
+                payload = build_modes_payload(target)
                 self._send(200, json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                            "application/json; charset=utf-8")
                 return
@@ -500,7 +524,7 @@ def make_handler(cfg: TowerConfig, allow_projects: bool = False):
 
         def do_POST(self):  # noqa: N802
             path = self.path.split("?")[0]
-            if path not in ("/api/actions", "/api/ask", "/api/swarm/post", "/api/swarm/add", "/api/swarm/action"):
+            if path not in ("/api/actions", "/api/ask", "/api/swarm/post", "/api/swarm/add", "/api/swarm/action", "/api/modes/action"):
                 self._send(404, b"not found", "text/plain; charset=utf-8")
                 return
             refusal = self._post_refusal()
@@ -515,6 +539,13 @@ def make_handler(cfg: TowerConfig, allow_projects: bool = False):
                 body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
             except (ValueError, OSError):
                 self._send(400, b'{"ok":false,"error":"bad json"}', "application/json")
+                return
+            if not isinstance(body, dict):
+                self._send(
+                    400,
+                    b'{"ok":false,"error":"json body must be an object"}',
+                    "application/json; charset=utf-8",
+                )
                 return
             query = parse_qs(self.path.split("?", 1)[1]) if "?" in self.path else {}
             target, refusal = self._post_target(query)
@@ -591,6 +622,10 @@ def make_handler(cfg: TowerConfig, allow_projects: bool = False):
                         )
                     else:
                         raise ValueError(f"unknown swarm action {act!r}")
+                elif path == "/api/modes/action":
+                    from .panel_modes import handle_modes_action
+
+                    result = handle_modes_action(target, body)
                 else:
                     from .scene_actions import perform
 
@@ -604,12 +639,20 @@ def make_handler(cfg: TowerConfig, allow_projects: bool = False):
                 self._send(400, json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False).encode("utf-8"),
                            "application/json; charset=utf-8")
                 return
+            except TypeError as exc:
+                self._send(400, json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False).encode("utf-8"),
+                           "application/json; charset=utf-8")
+                return
             except ValueError as exc:
                 self._send(409, json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False).encode("utf-8"),
                            "application/json; charset=utf-8")
                 return
             except FileNotFoundError as exc:
                 self._send(404, json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False).encode("utf-8"),
+                           "application/json; charset=utf-8")
+                return
+            except (TimeoutError, RuntimeError) as exc:
+                self._send(409, json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False).encode("utf-8"),
                            "application/json; charset=utf-8")
                 return
             self._send(200, json.dumps(result, ensure_ascii=False).encode("utf-8"),
@@ -709,9 +752,9 @@ class PanelServer(ThreadingHTTPServer):
 
 INSTANCE = uuid.uuid4().hex[:8]
 STARTED_AT = time.strftime("%Y-%m-%d %H:%M:%S")
-SOURCE_FILES = ("__init__.py", "panel.py", "panel_hq.py", "panel_swarm.py", "snapshot.py", "registry.py",
-                "analytics.py", "board.py", "config.py", "verify.py",
-                "scene_actions.py")
+SOURCE_FILES = ("__init__.py", "panel.py", "panel_hq.py", "panel_swarm.py", "panel_modes.py",
+                "snapshot.py", "registry.py", "analytics.py", "board.py", "config.py",
+                "verify.py", "scene_actions.py")
 
 
 def source_fingerprint(directory: Path | None = None) -> str:

@@ -37,6 +37,7 @@ from typing import Any
 from .board import Board, STATUS_ACCEPTED, STATUS_FAILED, STATUS_REWORK, now_ts
 from .config import TowerConfig, reload_config
 from .locks import release_lock, tower_lock, try_lock
+from .ops_modes.schedule_mode import tick_schedules, worker_tick_scope
 
 HEARTBEAT_STALE_S = 30
 CLAIM_STALE_S = 15 * 60
@@ -227,7 +228,6 @@ def enqueue(cfg: TowerConfig, kind: str, task_id: str = "", payload: dict | None
         job["spawned"] = bool(ensure_worker(cfg))
     except (OSError, RuntimeError):
         job["spawned"] = False
-    return job
     return job
 
 
@@ -1153,6 +1153,30 @@ _PROGRESS_TICK_S = 60.0
 _last_progress_tick = 0.0
 _LATE_TICK_S = 60.0
 _last_late_tick = 0.0
+_SCHEDULE_TICK_S = 5.0
+_last_schedule_tick = 0.0
+_schedule_tick_lock = threading.Lock()
+
+
+def _tick_schedules(cfg: TowerConfig) -> None:
+    """Evaluate due non-blocking schedules at most once every ~5 seconds without blocking pool threads."""
+    global _last_schedule_tick
+    now = time.time()
+    if now - _last_schedule_tick < _SCHEDULE_TICK_S:
+        return
+    if not _schedule_tick_lock.acquire(blocking=False):
+        return
+    try:
+        now = time.time()
+        if now - _last_schedule_tick < _SCHEDULE_TICK_S:
+            return
+        _last_schedule_tick = now
+        with worker_tick_scope():
+            tick_schedules(reload_config(cfg))
+    except Exception:
+        pass
+    finally:
+        _schedule_tick_lock.release()
 
 
 def _tick_progress(cfg: TowerConfig) -> None:
@@ -1193,7 +1217,7 @@ def run_worker(cfg: TowerConfig, once: bool = False, force: bool = False,
     claimed jobs half-dead. It prints the in-flight task ids and waits for them
     to finish; a second Ctrl-C (or `--force`) exits immediately with a warning.
     """
-    global _last_progress_tick, _last_late_tick, _POOL
+    global _last_progress_tick, _last_late_tick, _last_schedule_tick, _POOL
     from . import __version__
 
     # One consumer per workspace: a second `tower worker` used to idle silently
@@ -1214,6 +1238,7 @@ def run_worker(cfg: TowerConfig, once: bool = False, force: bool = False,
     # over from an earlier run in the same process would silently skip it.
     _last_progress_tick = 0.0
     _last_late_tick = 0.0
+    _last_schedule_tick = 0.0
     pool = max(1, int(concurrency or getattr(cfg, "workers", 4) or 1))
     _POOL = pool
     base_url = str((cfg.adapter_options.get("dsh") or {}).get("base_url") or "")
@@ -1260,6 +1285,7 @@ def run_worker(cfg: TowerConfig, once: bool = False, force: bool = False,
             if root_existed and not cfg.workspace.exists():
                 return  # the workspace was deleted under us (tests/tmp cleanup)
             _heartbeat(cfg)
+            _tick_schedules(cfg)
             pair = _claim_next(cfg)
             if pair is None:
                 if once:

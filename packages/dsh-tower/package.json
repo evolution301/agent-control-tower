@@ -1,17 +1,19 @@
 {
   "name": "dsh-tower",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "description": "Control tower tools for DeepSeek Harness: dispatch a task to a role, read the inbox, verify and accept or send back a report.",
   "type": "module",
   "main": "index.js",
   "exports": {
     ".": "./index.js",
     "./client": "./lib/client.js",
+    "./modes": "./lib/modes.js",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
     "lib/client.js",
+    "lib/modes.js",
     "cordis.patch.yml",
     "README.md"
   ],

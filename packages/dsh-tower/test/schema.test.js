@@ -13,25 +13,67 @@ import { test } from 'node:test'
 
 import {
   acceptTool,
+  boostTool,
+  browserTool,
+  compactTool,
   dispatchTool,
+  goalTool,
+  huddleTool,
   inboxTool,
+  kickoffTool,
+  learnTool,
+  modesTool,
   parseJsonOutput,
+  planTool,
+  projectsTool,
+  relayTool,
+  restateOkTool,
+  reviewTool,
   reworkTool,
   roleAddTool,
   roleRemoveTool,
   rolesTool,
+  sayTool,
+  scheduleTool,
+  skillSaveTool,
   statusTool,
+  superviseTool,
+  swarmTool,
+  teamworkTool,
+  useTool,
+  workflowTool,
 } from '../index.js'
 
 const TOOLS = [
-  dispatchTool({}),
-  inboxTool({}),
   acceptTool({}),
+  boostTool({}),
+  browserTool({}),
+  compactTool({}, {}),
+  dispatchTool({}),
+  goalTool({}),
+  huddleTool({}),
+  inboxTool({}),
+  kickoffTool({}),
+  learnTool({}),
+  modesTool({}),
+  planTool({}),
+  projectsTool({}),
+  relayTool({}),
+  restateOkTool({}),
+  reviewTool({}),
   reworkTool({}),
-  statusTool({}),
-  rolesTool({}),
   roleAddTool({}),
   roleRemoveTool({}),
+  rolesTool({}),
+  sayTool({}),
+  scheduleTool({}),
+  skillSaveTool({}),
+  statusTool({}),
+  superviseTool({}),
+  swarmTool({}),
+  teamworkTool({}),
+  useTool({}),
+  workflowTool({}),
 ]
 
 /** The subset of the harness rules these tools are allowed to touch. */
@@ -48,7 +90,19 @@ function assertSupportedSchema(node, path = 'schema') {
       assertSupportedSchema(property, `${path}.properties.${name}`)
     }
   }
+  if (node.items && typeof node.items === 'object' && !Array.isArray(node.items)) {
+    if ('required' in node.items) {
+      throw new Error(`${path}.items.required is not supported on type "${node.items.type}"`)
+    }
+    assertSupportedSchema(node.items, `${path}.items`)
+  }
 }
+
+test('all 29 registered tools are covered by schema validation', () => {
+  assert.equal(TOOLS.length, 29)
+  const uniqueNames = new Set(TOOLS.map((t) => t.name))
+  assert.equal(uniqueNames.size, 29)
+})
 
 test('every tool output schema is accepted by the harness validator', () => {
   for (const def of TOOLS) assertSupportedSchema(def.output.schema, `${def.name}.output.schema`)
@@ -102,6 +156,7 @@ test('every tool emits a standard JSON Schema for its parameters', () => {
     const p = def.parameters || {}
     assert.equal(p.type, 'object', def.name + ': parameters.type must be object')
     assert.ok(p.properties && typeof p.properties === 'object', def.name + ': parameters.properties missing')
+    assertSupportedSchema(p, `${def.name}.parameters`)
     if (p.required !== undefined) {
       assert.ok(Array.isArray(p.required), def.name + ': parameters.required must be an array')
       for (const name of p.required) {

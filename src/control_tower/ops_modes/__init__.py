@@ -1,0 +1,76 @@
+"""Operational advanced modes (`/run-workflow`, `/schedule`, `/browser`, `/learn`)."""
+
+from . import browser_mode, learn_mode, schedule_mode, workflow_mode
+from .browser_mode import (
+    BROWSER_VERIFICATION_CONTRACT,
+    audit_url,
+    clean_url_str,
+    discover_browser_binary,
+    dispatch_browser,
+    inspect_html,
+    list_browser_runs,
+    show_browser_run,
+)
+from .learn_mode import (
+    check_context_hygiene,
+    list_lessons,
+    record_lesson,
+    search_lessons,
+)
+from .schedule_mode import (
+    add_schedule,
+    cron_matches,
+    list_schedules,
+    next_cron_time,
+    parse_cron,
+    parse_duration,
+    remove_schedule,
+    tick_schedules,
+)
+from .workflow_mode import (
+    WorkflowGateError,
+    list_workflows,
+    parallel,
+    phase,
+    pipeline,
+    run_workflow_script,
+    run_workflow_spec,
+    show_workflow,
+    step,
+)
+
+__all__ = [
+    "BROWSER_VERIFICATION_CONTRACT",
+    "WorkflowGateError",
+    "add_schedule",
+    "audit_url",
+    "browser_mode",
+    "check_context_hygiene",
+    "clean_url_str",
+    "cron_matches",
+    "discover_browser_binary",
+    "dispatch_browser",
+    "inspect_html",
+    "learn_mode",
+    "list_browser_runs",
+    "list_lessons",
+    "list_schedules",
+    "list_workflows",
+    "next_cron_time",
+    "parallel",
+    "parse_cron",
+    "parse_duration",
+    "phase",
+    "pipeline",
+    "record_lesson",
+    "remove_schedule",
+    "run_workflow_script",
+    "run_workflow_spec",
+    "schedule_mode",
+    "search_lessons",
+    "show_browser_run",
+    "show_workflow",
+    "step",
+    "tick_schedules",
+    "workflow_mode",
+]

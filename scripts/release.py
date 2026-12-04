@@ -40,15 +40,6 @@ BUNDLE_INDEX = ROOT / "packages" / "dsh-tower" / "index.js"
 CHANGELOG = ROOT / "CHANGELOG.md"
 READMES = [ROOT / "README.md", ROOT / "README.en.md"]
 README_BADGE = re.compile(r"tests-\d+%20python%20%2B%20\d+%20node")
-TRACKED = [
-    "pyproject.toml",
-    "CHANGELOG.md",
-    "README.md",
-    "README.en.md",
-    "src/control_tower/__init__.py",
-    "packages/dsh-tower/package.json",
-    "packages/dsh-tower/index.js",
-]
 
 
 class Stop(Exception):
@@ -195,6 +186,18 @@ def bundle_version() -> str:
     return json.loads(read(BUNDLE_PKG)).get("version", "")
 
 
+def tag_exists(tag: str) -> bool:
+    code, _ = run(["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"])
+    return code == 0
+
+
+def worktree_changes() -> list[str]:
+    code, output = run(["git", "status", "--porcelain", "--untracked-files=normal"])
+    if code != 0:
+        return []
+    return [line for line in output.splitlines() if line.strip()]
+
+
 def check_consistency(tag: str | None) -> None:
     command = ["node", "scripts/check-release-consistency.mjs"]
     if tag:
@@ -229,10 +232,11 @@ def main(argv: list[str] | None = None) -> int:
             raise Stop(f'--version 要是 X.Y.Z 三段数字，收到 "{args.version}"。')
 
         old_version = current_version()
-        if old_version == args.version:
-            raise Stop(f"当前已经是 {args.version} 了。换一个新版本号，或先跑 --badges-only 刷徽章。")
+        tag_name = f"v{args.version}"
+        if tag_exists(tag_name):
+            raise Stop(f"git tag {tag_name} 已经存在。换一个新版本号，或先跑 --badges-only 刷徽章。")
 
-        say(f"发布 v{args.version}（当前 {old_version}）")
+        say(f"发布 {tag_name}（当前 {old_version}）")
         if args.dry_run:
             say("[dry-run] 只看计划，不写文件、不提交、不打 tag。")
 
@@ -253,29 +257,32 @@ def main(argv: list[str] | None = None) -> int:
             say("4/6 刷新 README 徽章 ...")
             update_badges(counts[0], counts[1], args.dry_run)
 
-        say(f"5/6 一致性检查（tag v{args.version}）...")
-        if args.dry_run:
+        say(f"5/6 一致性检查（tag {tag_name}）...")
+        if args.dry_run and old_version != args.version:
             say("  [dry-run] 文件没真改，跳过（真实执行时会跑 check-release-consistency --tag）")
         else:
-            check_consistency(f"v{args.version}")
+            check_consistency(tag_name)
         say("Release 正文（来自 CHANGELOG）：")
         say(notes)
 
         if args.dry_run:
+            pending = worktree_changes()
             say("\n[dry-run] 计划完毕。真实执行时还会做：")
-            say(f"  git add -- {' '.join(TRACKED)}")
-            say(f'  git commit -m "chore(release): v{args.version}"')
-            say(f'  git tag -a v{args.version} -m "v{args.version}"')
-            say(f"  git push origin main; git push origin v{args.version}")
+            say(f"  git add -A   # 包含版本文件与工作区新增模块/测试（当前待暂存 {len(pending)} 项）")
+            say(f'  git commit -m "chore(release): {tag_name}"')
+            say(f'  git tag -a {tag_name} -m "{tag_name}"')
+            say(f"  git push origin main; git push origin {tag_name}")
             return 0
 
         say("6/6 提交并推 tag ...")
-        require(["git", "add", "--", *TRACKED], what="git add")
+        require(["git", "add", "-A"], what="git add")
         status = require(["git", "status", "--short"], what="git status").strip()
-        say(status or "  （没有可提交的改动）")
-        require(["git", "commit", "-m", f"chore(release): v{args.version}"], what="git commit")
-        require(["git", "tag", "-a", f"v{args.version}", "-m", f"v{args.version}"], what="git tag")
-        say(f"  已提交并打 tag v{args.version}")
+        say(status or "  （工作区改动已在当前 HEAD 提交中，直接打 tag）")
+        staged = require(["git", "diff", "--cached", "--name-only"], what="git diff --cached").strip()
+        if staged:
+            require(["git", "commit", "-m", f"chore(release): {tag_name}"], what="git commit")
+        require(["git", "tag", "-a", tag_name, "-m", tag_name], what="git tag")
+        say(f"  已提交并打 tag {tag_name}")
 
         if args.no_push:
             say("\n--no-push：都没推。要推就执行：")

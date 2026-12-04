@@ -205,16 +205,46 @@ def library_entries(cfg: TowerConfig) -> list[dict]:
 
 def search(cfg: TowerConfig, query: str, limit: int = 8) -> list[dict]:
     """Keyword search over title, summary and headings — no embeddings, on purpose."""
-    words = [w for w in re.split(r"[^0-9a-zA-Z\u4e00-\u9fff]+", (query or "").lower()) if len(w) > 1]
+    raw_q = (query or "").strip().lower()
+    entries = library_entries(cfg)
+    cap = max(1, limit)
+    if not raw_q:
+        entries_sorted = sorted(entries, key=lambda item: item["id"])
+        return [
+            {k: entry[k] for k in ("id", "role", "title", "summary", "version", "path")}
+            for entry in entries_sorted[:cap]
+        ]
+
+    alnum_tokens = [w for w in re.split(r"[^0-9a-zA-Z\u4e00-\u9fff]+", raw_q) if w]
+    words = [w for w in alnum_tokens if len(w) > 1 or any("\u4e00" <= ch <= "\u9fff" for ch in w)]
+    pure_symbol_query = not alnum_tokens
+    if words:
+        needles = words
+    elif alnum_tokens:
+        needles = alnum_tokens
+    else:
+        needles = [tok for tok in raw_q.split() if tok]
+
     scored: list[tuple[int, dict]] = []
-    for entry in library_entries(cfg):
-        hay = " ".join([entry["id"], entry["title"], entry["summary"], entry["body"][:4000]]).lower()
-        score = sum(hay.count(word) for word in words)
-        if score or not words:
+    for entry in entries:
+        visible_body = META_RE.sub("", entry["body"][:4000])
+        if pure_symbol_query:
+            cleaned_body = re.sub(r"(?m)^\s*(?:#+|[-*+]|>)\s*", "", visible_body)
+            cleaned_body = (
+                cleaned_body.replace("(not specified)", "")
+                .replace("Verify fix holds and regression test covers:", "")
+                .replace(" -> ", " ")
+            )
+            cleaned_summary = entry["summary"].replace(" -> ", " ")
+            hay = " ".join([entry["title"], cleaned_summary, cleaned_body]).lower()
+        else:
+            hay = " ".join([entry["id"], entry["title"], entry["summary"], visible_body]).lower()
+        score = sum(hay.count(needle) for needle in needles)
+        if score > 0:
             scored.append((score, entry))
     scored.sort(key=lambda pair: (-pair[0], pair[1]["id"]))
     out = []
-    for _, entry in scored[: max(1, limit)]:
+    for _, entry in scored[:cap]:
         out.append({k: entry[k] for k in ("id", "role", "title", "summary", "version", "path")})
     return out
 
@@ -226,6 +256,11 @@ def resolve(cfg: TowerConfig, name: str) -> dict:
     for entry in entries:
         if entry["id"].lower() == key:
             return entry
+    exact_slug = [e for e in entries if key and e["slug"].lower() == key]
+    if len(exact_slug) == 1:
+        return exact_slug[0]
+    if len(exact_slug) > 1:
+        raise KeyError(f"ambiguous skill {name!r}: " + ", ".join(e["id"] for e in exact_slug[:6]))
     hits = [e for e in entries if key and (key in e["slug"].lower() or key in e["title"].lower())]
     if len(hits) == 1:
         return hits[0]
@@ -253,6 +288,8 @@ def patch(cfg: TowerConfig, name: str, body: str, note: str = "", by: str = "lea
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(header + body.strip() + "\n", encoding="utf-8")
+    if not entry["shared"]:
+        rebuild_index(cfg, entry["role"])
     rebuild_library_index(cfg)
     return {"id": entry["id"], "version": version, "path": str(path), "previous": entry["version"]}
 

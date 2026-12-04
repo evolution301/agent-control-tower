@@ -105,7 +105,7 @@ them.
 
 ### Drive it from inside DSH: `packages/dsh-tower`
 
-A companion bundle registers 19 tools on the harness tool registry, so the session never leaves the
+A companion bundle registers 29 tools on the harness tool registry, so the session never leaves the
 conversation. The five you reach for first:
 
 ```bash
@@ -167,6 +167,45 @@ tower rework T-0001 --note "Checks list no results; re-run the suite"
 | You re-read every report to see if a human is needed | `tower attention` lists only `ready` / `blocked` / `failed` |
 | A retry or a double-click creates duplicate work | `tower dispatch --key <id>` returns the existing task |
 
+## What's new in 0.20: All 10 Antigravity Native Modes
+
+Brings all 10 Antigravity-style orchestration and verification modes into the local Control Tower CLI, the `dsh-tower` plugin (expanded to **29 tools + 14 new mode `/slash` commands, 16 chat `/slash` commands total**), and a dedicated offline `/modes` web console — all persisted as plain Git-friendly files under `.tower/` with hard verification gates:
+
+![modes-panel](docs/assets/modes-panel.png)
+
+- **Mode Selector & Deterministic Router (`tower modes` / `/tower-modes`).** Unifies single-agent direct work and all 9 advanced modes into a 10-mode matrix; `tower modes recommend "<task>"` classifies tasks deterministically and warns against wasting multi-agent cluster quota on single-file fixes.
+- **Plan & Boundary Grill Gate (`tower plan` / `/plan` · `/grill-me`).** Generates 4 concrete architecture/scope/edge-case/acceptance questions (`PL-XXXX`), records answers and numbered drafts, and enforces a strict `status == "approved"` sign-off gate before `execute` (`--via swarm` with isolated `share` worktrees or `--via dispatch`).
+- **Autonomous Verifiable Goal Loop (`tower goal` / `/goal`).** Refuses goals without objective `verify_commands`; executes real verification runs in `cfg.workspace` and loops repair dispatches until `achieved`, `stopped`, or `exhausted` (`GL-XXXX`).
+- **4-Stage Boost Bug Hunt (`tower boost` / `/boost`).** Enforces `created -> reproduced -> root_caused -> fixed -> verified` (`BS-XXXX`) with real reproduction output, exit-0 regression checks, and the independent reviewer iron law (`reviewer != role`).
+- **Deterministic Workflows & Phased Teamwork (`tower workflow` · `tower teamwork` / `/run-workflow` · `/teamwork`).** Python `step()`, `parallel()`, `pipeline()`, and `phase(..., gate_cmd=...)` runners (`WF-XXXX`) halt downstream stages on failure; multi-day Teamwork roadmaps (`TW-XXXX`) keep Phases `2..N` locked until claimed files are verified on disk and signed off (`approve` / `rework`).
+- **Non-Blocking Schedules, Clean-URL Browser QA & Lesson Hygiene (`tower schedule` · `tower browser` · `tower learn`).** Pure-Python 5-field Cron & countdown scheduler (`SC-XXXX`, zero `sleep`, auto-ticked by `tower worker`); clean-URL browser audit & `1440×900` + `390×844` dual-viewport QA contract (`BR-XXXX`); versioned `.tower/skills/` lesson playbooks plus 150k context pressure checks (`/learn` & `/compact-check`).
+- **Offline `/modes` FDE Web Console.** `tower panel` now serves `/modes` alongside `/` HQ and `/swarm` (vendored CSS, zero CDN, light/dark sync, loopback/same-origin write guard) with a 4-KPI strip, an interactive Mode Recommender with copyable CLI & DSH `/slash` commands, and 8 live tabbed workbenches.
+
+Quickstart (copy-pasteable):
+
+```bash
+# 1. Get a deterministic mode recommendation for any task
+tower modes recommend "Reproduce a flaky deadlock bug and verify with an independent QA reviewer"
+
+# 2. Boundary grill -> numbered draft -> operator approval -> execution
+tower plan grill "Refactor multi-currency billing settlement" --title "Billing v2"
+tower plan draft "Refactor multi-currency billing settlement" --plan-id PL-0001 --steps "Define schema" "Implement settlement" "Add regression tests"
+tower plan approve PL-0001 --note "Boundaries clear, approved to execute"
+
+# 3. Set an objective, verifiable goal and run checks
+tower goal set "Keep full test suite green" --verify "python -m pytest -q" --role backend --max-iter 5
+tower goal check GL-0001
+
+# 4. Add a non-blocking Cron schedule & persist a reusable lesson card
+tower schedule add morning-digest --cron "0 9 * * *" --action inbox --prompt "Review blocked tasks"
+tower learn add "SQLite lock timeout fix" --problem "Concurrent writer lock contention" --fix "Enable WAL and serialize write transactions"
+
+# 5. Launch the offline /modes web console
+tower panel   # Visit http://127.0.0.1:8787/modes
+```
+
+→ Full guide to all 10 modes, state machines, DSH `/slash` commands, and `.tower/` layout: **[docs/antigravity-modes.md](docs/antigravity-modes.md)**.
+
 ## What's new in 0.19: Hybrid Swarm Mode
 
 Combines an open shared-board swarm workflow — `@mention` wakeup, dynamic sharding, isolated workspaces, and lossless model switching — with Control Tower's evidence-before-done verification gate. Everything persists as plain Git-friendly files under `.tower/swarm/` and mirrors key lifecycle events into `.tower/ledger.jsonl`; existing `tower.toml` files work with zero edits.
@@ -178,7 +217,7 @@ Combines an open shared-board swarm workflow — `@mention` wakeup, dynamic shar
 - **Workspace isolation + safe merge & cleanup.** Pick the right isolation per worker: `inherit` (shared repo for read-only reviewers/QA), `share` (`git worktree` working copy with safe directory-copy fallback for non-git repos so parallel coders never trample each other), or `branch` (isolated local clone). Land work with `merge`; `kill` retires a worker and cleans up its workspace while guarding against unmerged changes unless `--land` or `--force`.
 - **Per-worker multi-backend model routing & lossless switching.** Assign each worker to `mock`, `cli`, `openai`, or `dsh` (`--model adapter:model` or `--adapter`). When quota runs low or a task gets harder, `tower swarm model <name> <new_model> --reason "..."` switches models in place while keeping full conversation history and workspace state, then resumes work automatically.
 - **Control Tower `verify --land` gate & `monitor --nudge` watchdog.** `tower swarm verify <name> --land` verifies claimed files on disk and runs `verify_commands` inside the worker's workspace — landing changes only on PASS and bouncing real failure output back to `@<name>` on FAIL. `tower swarm monitor --nudge` catches stalled `working` workers and unanswered `@mentions`, nudging and resetting stuck states automatically.
-- **Offline real-time `/swarm` web panel.** `tower panel` now serves `/swarm` alongside `/` and `/scene` (vendored matte UI, zero CDN, light/dark toggle, loopback/same-origin write guard) with live 4-state worker lamps, workspace and unmerged-file badges, one-click spawn/model-switch/verify/merge/kill controls, and an interactive `@mention` composer.
+- **Offline real-time `/swarm` web panel.** `tower panel` serves `/swarm` alongside `/` HQ and `/modes` (vendored matte UI, zero CDN, light/dark toggle, loopback/same-origin write guard) with live 4-state worker lamps, workspace and unmerged-file badges, one-click spawn/model-switch/verify/merge/kill controls, and an interactive `@mention` composer.
 
 Quickstart (copy-pasteable):
 
@@ -319,10 +358,7 @@ and — with `notify.kind: lead_session` — are also pushed to the lead's sessi
 enqueued→settled→notified audit trail.
 
 
-The **control room** lives at `/scene`: an isometric glass tower where each role is a robot,
-floors are departments, LED strips show alert state, and approving / replying / repairing
-happens in place (every action lands in the ledger). Data comes from `/api/scene`, i.e. from
-the same task files this README describes.
+`tower panel` serves three offline views from the same `.tower/` files: `/` HQ (with inline `/api/ask` delegation and `/api/actions` approve / reply / skip / repair recorded in `.tower/ledger.jsonl`), `/swarm` (live shared board and worker controls), and `/modes` (the 10-mode recommender and 8 mode workbenches), all protected by loopback/same-origin write guards.
 
 `tower panel` keeps a **stable URL**: it reuses the port this workspace used last
 time (`.tower/panel-port`), else 8787, else the next free port — and remembers the
@@ -444,6 +480,15 @@ That is the difference between *"the agent said it works"* and *"the tower check
 | `tower rework <task> --note "…"` | send back with reasons and re-dispatch |
 | `tower status [--json]` | task board |
 | `tower swarm <add\|post\|status\|board\|model\|verify\|merge\|kill\|monitor\|demo>` | **Hybrid Swarm mode**: shared board `@mention` wakeup, dynamic sharding, isolated workspaces, lossless model switching, and verified landing |
+| `tower modes [recommend "<query>"]` | **10-Mode Selector & Router**: inspect the 10-mode matrix or get a deterministic mode recommendation |
+| `tower plan <grill\|answer\|draft\|approve\|execute\|show\|list>` | **Plan & Grill gate (`/plan` · `/grill-me`)**: boundary interview, numbered steps, and mandatory `approve` gate before execution |
+| `tower goal <set\|check\|run\|stop\|status>` | **Autonomous Goal loop (`/goal`)**: objective `verify_commands` required; repair-and-recheck loop until green |
+| `tower boost <start\|reproduce\|root-cause\|fix\|review\|status>` | **4-Stage Boost bug hunt (`/boost`)**: reproduce → root-cause → fix → independent reviewer gate |
+| `tower workflow <run\|status>` | **Deterministic Workflow (`/run-workflow`)**: Python `parallel()` / `pipeline()` / `phase()` orchestration with gate checks |
+| `tower teamwork <create\|submit\|signoff\|status>` | **Phased Teamwork gate (`/teamwork`)**: multi-milestone tracker locking later phases until file check + operator sign-off |
+| `tower schedule <add\|tick\|remove\|list>` | **Non-blocking Scheduler (`/schedule`)**: 5-field Cron & countdown timers auto-ticked by `tower worker` without `sleep` |
+| `tower browser <audit\|dispatch\|status>` | **Clean-URL Browser QA (`/browser`)**: strip dirty params, audit HTTP/H1/images/JSON-LD, and run 1440×900 + 390×844 QA |
+| `tower learn <add\|search\|list\|hygiene>` | **Lesson Playbooks & Hygiene (`/learn` · `/compact-check`)**: versioned `.tower/skills/` lessons + 150k context pressure check |
 | `tower show <task>` / `tower log` | inspect one task / tail the ledger |
 | `tower demo` | offline end-to-end demo |
 | `tower doctor` | validate config, adapter options, keys, sessions |
@@ -506,6 +551,7 @@ tower stops and tells you to escalate instead of looping.
 
 | Doc | What's inside |
 |---|---|
+| [Antigravity 10 Native Modes](docs/antigravity-modes.md) | 10-mode selector matrix, `/plan`, `/goal`, `/boost`, `/run-workflow`, `/teamwork`, `/schedule`, `/browser`, `/learn` & `/modes` web console |
 | [Hybrid Swarm mode](docs/swarm.md) | shared board `@mention` wakeup, dynamic sharding, workspace isolation, lossless model switching & verify gate |
 | [DSH quickstart](docs/dsh-quickstart.md) | the primary setup, end to end, plus five failure modes it prevents |
 | [Architecture](docs/architecture.md) | components, state machine, why files instead of a queue |

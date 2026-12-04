@@ -142,6 +142,10 @@ try {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
             <span class="sb-label" id="swarmText">蜂群协作</span>
           </a>
+          <a class="sb-item" href="/modes" id="modesLink">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span class="sb-label" id="modesText">模式武器库</span>
+          </a>
         </div>
       </nav>
     </div>
@@ -385,7 +389,7 @@ try {
       </div>
     </main>
 
-    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <nav class="mobile-bottom-nav" style="grid-template-columns:repeat(6,1fr)" aria-label="Mobile navigation">
       <button type="button" class="mob-tab is-active" data-nav="overview">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
         <span id="mobOverview">工作台</span>
@@ -403,6 +407,14 @@ try {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
         <span id="mobLedger">日志</span>
       </button>
+      <a class="mob-tab" href="/swarm" id="mobSwarmLink">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+        <span id="mobSwarm">蜂群</span>
+      </a>
+      <a class="mob-tab" href="/modes" id="mobModesLink">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span id="mobModes">模式</span>
+      </a>
     </nav>
   </div>
 </div>
@@ -478,7 +490,10 @@ function applyStaticLang() {
   $("mobRoles").textContent = L.mob_roles;
   $("mobAnalytics").textContent = L.mob_analytics;
   $("mobLedger").textContent = L.mob_ledger;
+  if ($("mobSwarm")) $("mobSwarm").textContent = L.mob_swarm;
+  if ($("mobModes")) $("mobModes").textContent = L.mob_modes;
   $("swarmText").textContent = L.nav_swarm;
+  $("modesText").textContent = L.nav_modes;
   $("live").textContent = L.service_ok;
   $("syncText").textContent = L.sync_5s;
   $("refreshBtn").title = L.refresh_now;
@@ -638,6 +653,7 @@ function switchProject(name) {
     } else {
       drawHeader();
       drawProjectSelectors();
+      syncCrossPageLinks();
     }
   } else if (projectCache.has(name)) {
     const cached = projectCache.get(name);
@@ -1313,6 +1329,24 @@ function drawTerm() {
   $("live").textContent = L.service_ok;
 }
 
+function syncCrossPageLinks() {
+  const langParam = QS.get("lang") || (IS_EN ? "en" : "zh");
+  const projSuffix = (state.project && state.project !== "__all__")
+    ? "&project=" + encodeURIComponent(state.project)
+    : "";
+  const swarmHref = "/swarm?lang=" + encodeURIComponent(langParam) + projSuffix;
+  const modesHref = "/modes?lang=" + encodeURIComponent(langParam) + projSuffix;
+  const swarmLink = $("swarmLink");
+  if (swarmLink) swarmLink.href = swarmHref;
+  const mobSwarmLink = $("mobSwarmLink");
+  if (mobSwarmLink) mobSwarmLink.href = swarmHref;
+  const modesLink = $("modesLink");
+  if (modesLink) modesLink.href = modesHref;
+  const mobModesLink = $("mobModesLink");
+  if (mobModesLink) mobModesLink.href = modesHref;
+}
+syncCrossPageLinks();
+
 function renderAll() {
   drawProjectSelectors();
   drawHeader();
@@ -1323,9 +1357,7 @@ function renderAll() {
   drawBusiness();
   drawLog();
   drawTerm();
-  const langParam = QS.get("lang") || (IS_EN ? "en" : "zh");
-  const swarmLink = $("swarmLink");
-  if (swarmLink) swarmLink.href = "/swarm?lang=" + encodeURIComponent(langParam);
+  syncCrossPageLinks();
 }
 
 async function load() {
@@ -1428,7 +1460,10 @@ LABELS = {
         "mob_roles": "Team",
         "mob_analytics": "Stats",
         "mob_ledger": "Logs",
+        "mob_swarm": "Swarm",
+        "mob_modes": "Modes",
         "nav_swarm": "Swarm",
+        "nav_modes": "Modes Suite",
         "theme_dark": "Dark",
         "theme_light": "Light",
         "service_ok": "Online",
@@ -1544,7 +1579,10 @@ LABELS = {
         "mob_roles": "成员",
         "mob_analytics": "复盘",
         "mob_ledger": "日志",
+        "mob_swarm": "蜂群",
+        "mob_modes": "模式",
         "nav_swarm": "蜂群协作",
+        "nav_modes": "模式武器库",
         "theme_dark": "暗",
         "theme_light": "亮",
         "service_ok": "服务正常",

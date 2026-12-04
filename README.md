@@ -99,7 +99,7 @@ adapters:
 
 ### 在 DSH 会话里直接调用：`packages/dsh-tower`
 
-配套插件在 harness 工具注册表里注册 19 个工具，会话不用离开对话窗口；最常用的五个：
+配套插件在 harness 工具注册表里注册 29 个工具，会话不用离开对话窗口；最常用的五个：
 
 ```bash
 dsh plugin --profile <name> add ./packages/dsh-tower
@@ -151,14 +151,14 @@ DSH 自带自动压缩（`@deepseek-ai/dsh-compaction-basic`，base 默认挂载
 ```
 插件的 `tower_compact { session }` 保留为手动一键触发；`tower ctx` 照常打印各会话实时压力。
 
-## 场景看板与蜂群面板（0.8+ / Swarm）
+## 实时看板、蜂群与模式面板（0.8+ / Swarm / Modes）
 
 `tower panel` 起来后可切换三个视图：
 - **`/`**：运营总控值守台（聚焦「需要你决定」与任务流转）；
-- **`/scene`**：等轴测玻璃塔楼，每个角色一台机器人、每层一个部门、楼层 LED 显示告警状态；批准 / 回复 / 跳过 / 维修直接在页面点（动作全部落台账）；
-- **`/swarm`**：**蜂群实时面板** —— 公开共享消息板（`@名字` 唤醒）、工蜂状态灯（`working` / `waiting` / `stopped` / `killed`）、独立工位（`inherit` / `share` / `branch`）状态、一键召唤/换模型/质检验收/合并工位。
+- **`/swarm`**：**蜂群实时面板** —— 公开共享消息板（`@名字` 唤醒）、工蜂状态灯（`working` / `waiting` / `stopped` / `killed`）、独立工位（`inherit` / `share` / `branch`）状态、一键召唤/换模型/质检验收/合并工位；
+- **`/modes`**：**模式武器库控制台** —— 顶部 4-KPI 指标条、交互式「模式智能选型器」（一键复制 CLI 与 DSH `/slash` 指令），以及 `/plan`、`/goal`、`/boost`、`/teamwork`、`/run-workflow`、`/schedule`、`/browser`、`/learn` 实时操作台。
 
-每个数字的口径见 `docs/board-model.md`，中英切换 `?lang=zh|en`。蜂群混合架构详见 **[docs/swarm.md](docs/swarm.md)**。
+每个数字的口径见 `docs/board-model.md`，中英切换 `?lang=zh|en`。蜂群混合架构见 **[docs/swarm.md](docs/swarm.md)**，十大原生模式全栈指南见 **[docs/antigravity-modes.md](docs/antigravity-modes.md)**。
 
 ## 闭环长什么样
 
@@ -209,6 +209,45 @@ tower rework T-0001 --note "Checks 没写结果，重跑测试"
 | 项目没法交接 | 报告和任务的 `git log` 本身就是交接文档 |
 | 每份回执都要你读一遍才知道要不要人插手 | `tower attention` 只列 `ready` / `blocked` / `failed` |
 | 重试或双击产生重复任务 | `tower dispatch --key <id>` 直接返回已有任务 |
+
+## 0.20 有什么新东西：反重力十大原生模式全栈移植
+
+把反重力（Antigravity）全套 10 大协作与门禁模式完整移植进本地控制塔、DSH 插件（扩展至 **29 个工具 + 新增 14 个模式 `/slash` 命令，共 16 个斜杠命令**）与离线 `/modes` 网页控制台。按任务规模精准选武器：小改动单智能体直连不白耗集群额度，复杂工程全部落盘 `.tower/` 纯文本目录并受硬门禁保护：
+
+![modes-panel](docs/assets/modes-panel.png)
+
+- **智能选型路由器（`tower modes` / `/tower-modes`）**：内置 10 大模式选型矩阵与确定性分类器，输入任务描述即返回推荐模式、选型理由与可复制 CLI / DSH 命令，自动拦截“改一行代码也盲目开集群”。
+- **方案对齐与签字门禁（`tower plan` / `/plan` · `/grill-me`）**：先针对架构、改动禁区、异常兜底与验收标准生成 4 道追问，再写编号分步草案；未经人工 `approve` 签字严禁进入 `execute`（支持一键扇出到蜂群 `share` 独立工位或按角色派发）。
+- **可验证长期死磕闭环（`tower goal` / `/goal`）**：拒绝无客观验证命令的空头目标；在工作区实跑 `verify_commands`，失败自动把真实报错派给修复角色重跑复验，直到全绿 `achieved` 或预算耗尽。
+- **四步深度排障与异体严审（`tower boost` / `/boost`）**：强制执行 `reproduce（复现）→ root-cause（查根因）→ fix（修复实跑过测）→ review（独立复查）` 状态机，硬性规定复查角色严禁等于修复角色（干活与验货分离）。
+- **编排流水线与跨天里程碑（`tower workflow` · `tower teamwork` / `/run-workflow` · `/teamwork`）**：支持 Python `step` / `parallel` / `pipeline` / `phase` 门禁脚本编排；跨多天大型研发默认仅解锁第 1 阶段，核验真实落盘文件并人工 `signoff` 放行后才解锁下一阶段。
+- **非阻塞定时、双视口真机验货与经验固化（`tower schedule` · `tower browser` · `tower learn`）**：纯计算 5 段 Cron 与倒计时调度（零 `sleep` 阻塞，`worker` 自动 `tick`）；干净 URL 剥离追踪参数实测 `1440×900` + `390×844` 双视口与 JSON-LD 去重；踩坑经验版本化沉淀进 `.tower/skills/` 并监控 150k 上下文健康度。
+- **离线 `/modes` 模式武器库面板**：`tower panel` 新增 `/modes` 视图（零 CDN、明暗双主题、同源回环写保护），集成 4-KPI 状态条、交互式模式智能选型器与 8 栏实时工作台。
+
+快速上手（复制粘贴即可跑）：
+
+```bash
+# 1. 输入任务描述，确定性推荐最合适的协作模式
+tower modes recommend "偶现死锁 Bug 需要先复现再查根因并由独立 QA 复核"
+
+# 2. 复杂需求先追问边界、起草步骤、人工签字批准后再执行
+tower plan grill "重构多币种账单结算模块" --title "结算重构"
+tower plan draft "重构多币种账单结算模块" --plan-id PL-0001 --steps "定义模型" "实现结算逻辑" "补齐回归单测"
+tower plan approve PL-0001 --note "边界清晰，准予执行"
+
+# 3. 设立带客观验证命令的死磕目标并实跑校验
+tower goal set "单元测试全绿达标" --verify "python -m pytest -q" --role backend --max-iter 5
+tower goal check GL-0001
+
+# 4. 注册非阻塞 Cron 定时巡检 + 沉淀踩坑经验技能卡
+tower schedule add morning-check --cron "0 9 * * *" --action inbox --prompt "检查逾期与阻塞队列"
+tower learn add "SQLite 锁超时防坑" --problem "并发写库锁冲突" --fix "开启 WAL 并串行化写事务"
+
+# 5. 打开离线模式武器库网页控制台
+tower panel   # 浏览器访问 http://127.0.0.1:8787/modes
+```
+
+→ 完整 10 大模式状态机、DSH `/slash` 命令与落盘结构见 **[docs/antigravity-modes.md](docs/antigravity-modes.md)**。
 
 ## 0.19 有什么新东西：蜂群混合模式（Swarm Mode）
 
@@ -393,6 +432,15 @@ verify_commands:
 | `tower rework <task> --note "…"` | 带意见打回并重派 |
 | `tower status [--json]` | 任务看板 |
 | `tower swarm <add\|post\|status\|board\|model\|verify\|merge\|kill\|monitor\|demo>` | **蜂群协作模式**：共享消息板 `@唤醒`、随时招人分片、独立工位隔离、无损换模型、联动验证门合并 |
+| `tower modes [recommend "<描述>"]` | **10 模式智能选型器**：列出十大模式矩阵或按任务描述确定性推荐最佳协作模式 |
+| `tower plan <grill\|answer\|draft\|approve\|execute\|show\|list>` | **方案与追问门禁（`/plan` · `/grill-me`）**：追问边界、列步骤草案，未经 `approve` 严禁执行 |
+| `tower goal <set\|check\|run\|stop\|status>` | **长期目标死磕闭环（`/goal`）**：强制绑定 `verify_commands`，自动修复重验直至达标 |
+| `tower boost <start\|reproduce\|root-cause\|fix\|review\|status>` | **四步深度排障（`/boost`）**：复现 → 根因 → 修复 → 异体独立复查状态机 |
+| `tower workflow <run\|status>` | **确定性流水线（`/run-workflow`）**：编排 Python `parallel()` / `pipeline()` / `phase()` 阶段门禁 |
+| `tower teamwork <create\|submit\|signoff\|status>` | **阶段里程碑门禁（`/teamwork`）**：核验真实落盘产物并人工签字解锁下一阶段 |
+| `tower schedule <add\|tick\|remove\|list>` | **非阻塞定时调度（`/schedule`）**：5 段 Cron 与一次性倒计时，`worker` 自动巡检触发 |
+| `tower browser <audit\|dispatch\|status>` | **干净 URL 双端验货（`/browser`）**：剥离脏参数核查 HTTP/H1/裂图/JSON-LD 及 1440/390 双视口 |
+| `tower learn <add\|search\|list\|hygiene>` | **经验固化与上下文卫生（`/learn` · `/compact-check`）**：沉淀 `.tower/skills/` 技能卡并巡检 150k 压力 |
 | `tower show <task>` / `tower log` | 看单个任务 / 跟 ledger |
 | `tower demo` | 离线全链路演示 |
 | `tower doctor` | 检查配置、适配器、Key、会话 |
@@ -448,6 +496,7 @@ my-project/
 
 | 文档 | 内容 |
 |---|---|
+| [反重力十大原生模式](docs/antigravity-modes.md) | 10 模式智能选型矩阵、`/plan`、`/goal`、`/boost`、`/run-workflow`、`/teamwork`、`/schedule`、`/browser`、`/learn` 全栈指南 |
 | [蜂群协作模式](docs/swarm.md) | 共享消息板 `@唤醒`、动态招人分片、独立工位隔离、无损换模型与质检合并门 |
 | [DSH 快速开始](docs/dsh-quickstart.md) | 主推配置的完整步骤 + 它能避免的 5 个失败模式 |
 | [架构](docs/architecture.md) | 组件、状态机、为什么用文件而不是队列 |

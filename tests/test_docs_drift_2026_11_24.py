@@ -27,8 +27,8 @@ def test_docs_do_not_understate_the_tool_count():
         assert "five tools" not in text
         assert "5 个工具" not in text
     assert "five tools" not in _text("packages", "dsh-tower", "cordis.patch.yml")
-    assert "19 tools" in _text("README.en.md")
-    assert "19 个工具" in _text("README.md")
+    assert "29 tools" in _text("README.en.md")
+    assert "29 个工具" in _text("README.md")
 
 
 def test_architecture_doc_describes_the_thread_pool():

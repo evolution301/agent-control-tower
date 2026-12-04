@@ -24,8 +24,10 @@ LABELS: dict[str, dict[str, str]] = {
         "nav_group_main": "工作区",
         "nav_overview": "今日工作台",
         "nav_swarm": "蜂群协同",
+        "nav_modes": "模式武器库",
         "mob_overview": "工作台",
         "mob_swarm": "蜂群",
+        "mob_modes": "模式",
         "mob_summon": "召唤",
         "theme_light": "亮",
         "theme_dark": "暗",
@@ -144,8 +146,10 @@ LABELS: dict[str, dict[str, str]] = {
         "nav_group_main": "Workspace",
         "nav_overview": "Today's Desk",
         "nav_swarm": "Swarm Board",
+        "nav_modes": "Modes Suite",
         "mob_overview": "Desk",
         "mob_swarm": "Swarm",
+        "mob_modes": "Modes",
         "mob_summon": "Summon",
         "theme_light": "Light",
         "theme_dark": "Dark",
@@ -1216,6 +1220,10 @@ try {
             <span class="sb-label" id="navSwarmText">蜂群协同</span>
             <span class="sb-pill" id="navSwarmBadge">0</span>
           </a>
+          <a class="sb-item" href="/modes" id="modesLink" data-keep-qs="1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span class="sb-label" id="modesText">模式武器库</span>
+          </a>
         </div>
       </nav>
     </div>
@@ -1404,6 +1412,10 @@ try {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
         <span id="mobSwarm">蜂群</span>
       </a>
+      <a class="mob-tab" href="/modes?lang=__QLANG__" data-keep-qs="1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span id="mobModes">模式</span>
+      </a>
       <button type="button" class="mob-tab" id="mobSummonBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         <span id="mobSummon">召唤</span>
@@ -1540,8 +1552,10 @@ function applyStaticLang() {
     navGroupMain: L.nav_group_main,
     navOverviewText: L.nav_overview,
     navSwarmText: L.nav_swarm,
+    modesText: L.nav_modes,
     mobOverview: L.mob_overview,
     mobSwarm: L.mob_swarm,
+    mobModes: L.mob_modes,
     mobSummon: L.mob_summon,
     themeLightBtn: L.theme_light,
     themeDarkBtn: L.theme_dark,
@@ -1762,7 +1776,16 @@ function render(data) {
   liveDot.className = "status-dot ok";
   $("liveText").textContent = L.service_ok;
 
+  const activeProjName = String(data.display_name || data.project || PROJ_NAME).trim();
+  if (activeProjName) {
+    document.title = activeProjName + " — " + L.page_title;
+    if ($("sbBrandSub")) $("sbBrandSub").textContent = activeProjName;
+    if ($("projBadge")) $("projBadge").textContent = activeProjName;
+    if ($("mark")) $("mark").textContent = (activeProjName.slice(0, 1) || "T").toUpperCase();
+  }
+
   const hash = JSON.stringify({
+    p: activeProjName,
     t: data.title,
     c: data.counts,
     h: data.health,

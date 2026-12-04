@@ -2,9 +2,18 @@
 #
 # Inserts one Cordis plugin row into the profile. The loader resolves the row's
 # `name` (this package) and mounts its module, which named-exports
-# { name, inject, apply } and registers the tower tools (19 today) on the harness
-# tool registry (ctx.tools), starting with: tower_dispatch, tower_inbox,
-# tower_accept, tower_rework, tower_status.
+# { name, inject, apply }, registers 29 tower tools on the harness tool registry
+# (ctx.tools) — core control-tower tools (tower_kickoff, tower_dispatch,
+# tower_restate_ok, tower_compact, tower_inbox, tower_accept, tower_rework,
+# tower_status, tower_say, tower_relay, tower_review, tower_huddle,
+# tower_supervise, tower_skill_save, tower_projects, tower_use, tower_roles,
+# tower_role_add, tower_role_remove) plus the 10 native orchestration mode tools
+# (tower_modes, tower_plan, tower_goal, tower_swarm, tower_boost,
+# tower_workflow, tower_teamwork, tower_schedule, tower_browser, tower_learn) —
+# and mounts 16 chat slash commands (/tower-guide, /塔台引导, plus the 14 mode
+# commands: /tower-modes, /模式选型, /plan, /grill-me, /goal, /swarm, /boost,
+# /run-workflow, /teamwork, /schedule, /automation, /browser, /learn,
+# /compact-check) on ctx.commands.
 #
 # Install into a profile:
 #   dsh plugin --profile <name> add dsh-tower                       # published

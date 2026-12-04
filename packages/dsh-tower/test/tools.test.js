@@ -49,11 +49,17 @@ test('apply registers every tower tool and is unloadable', () => {
     registered.map((d) => d.name).sort(),
     [
       'tower_accept',
+      'tower_boost',
+      'tower_browser',
       'tower_compact',
       'tower_dispatch',
+      'tower_goal',
       'tower_huddle',
       'tower_inbox',
       'tower_kickoff',
+      'tower_learn',
+      'tower_modes',
+      'tower_plan',
       'tower_projects',
       'tower_relay',
       'tower_restate_ok',
@@ -63,14 +69,18 @@ test('apply registers every tower tool and is unloadable', () => {
       'tower_role_remove',
       'tower_roles',
       'tower_say',
+      'tower_schedule',
       'tower_skill_save',
       'tower_status',
       'tower_supervise',
+      'tower_swarm',
+      'tower_teamwork',
       'tower_use',
+      'tower_workflow',
     ],
   )
   dispose()
-  assert.equal(disposed.length, 19)
+  assert.equal(disposed.length, 29)
 })
 
 test('a missing tower CLI cannot crash the host with an unhandled spawn error', async () => {

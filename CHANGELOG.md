@@ -5,6 +5,51 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/): the Python package
 (`agent-control-tower`) and the DSH bundle (`dsh-tower`) share one version.
 
+## [0.20.0] - 2026-12-04
+
+### Added
+
+- **All 10 Antigravity Native Modes ported end-to-end (`src/control_tower/modes/`, `src/control_tower/ops_modes/`, `src/control_tower/modes_cli.py`, `packages/dsh-tower/lib/modes.js`, `src/control_tower/panel_modes.py`, `docs/antigravity-modes.md`)**:
+  - **Mode Selector & Deterministic Router (`tower modes`, `tower_modes`, `/tower-modes` / `/模式选型`)**: Unifies single-agent execution and all 9 advanced orchestration modes into a 10-mode matrix with weighted heuristic task-to-mode recommendations (explicitly guarding against spinning up multi-agent clusters for single-file fixes).
+  - **Plan & Boundary Grill Mode (`tower plan`, `tower_plan`, `/plan` / `/grill-me`)**: Persists `.tower/plans/PL-XXXX.json` across `grilling -> answered -> draft -> approved -> executing -> executed`; auto-generates 4 concrete boundary questions and enforces a hard `status == "approved"` gate before `execute` (`via="swarm"` with isolated `share` worktrees or `via="dispatch"`).
+  - **Autonomous Verifiable Goal Loop (`tower goal`, `tower_goal`, `/goal`)**: Persists `.tower/goals/GL-XXXX.json`; refuses empty `verify_commands`, runs real shell verification in `cfg.workspace`, and loops repair dispatches until `achieved`, `stopped`/`blocked`, or `exhausted`.
+  - **4-Stage Boost Bug-Hunt State Machine (`tower boost`, `tower_boost`, `/boost`)**: Enforces `created -> reproduced -> root_caused -> fixed -> verified` (`rework` on rejection) under `.tower/boosts/BS-XXXX.json`, requiring real reproduction evidence, exit-0 fix verification, and the independent reviewer iron law (`reviewer != role`).
+  - **Python Workflow Orchestrator (`tower workflow`, `tower_workflow`, `/run-workflow`)**: Deterministic `step()`, `parallel()`, `pipeline()` (with `{prev}` summary handoff), and `phase(..., gate_cmd=...)` primitives persisting `.tower/workflows/WF-XXXX.json` and halting downstream stages on gate failure.
+  - **Multi-Phase Teamwork Milestone Gate (`tower teamwork`, `tower_teamwork`, `/teamwork`)**: Tracks multi-day roadmaps in `.tower/teamwork/TW-XXXX.json` (Phase 1 `active`, Phases `2..N` `locked`), verifies claimed files exist inside `cfg.workspace` on `submit`, and unlocks subsequent phases only after operator `signoff` (`approve` / `rework`).
+  - **Non-Blocking Cron & Countdown Scheduler (`tower schedule`, `tower_schedule`, `/schedule` / `/automation`)**: Pure-Python 5-field Cron parser and duration timer stored in `.tower/schedules.json` (zero `time.sleep` blocking), supporting `inbox`, `swarm:<@worker|@all>`, `dispatch:<role>`, and `cmd:<shell>` actions, plus throttled `tick_schedules(cfg)` hooks inside `tower worker`.
+  - **Clean-URL Dual-Viewport Browser QA (`tower browser`, `tower_browser`, `/browser`)**: Strips tracking/cache query parameters (`utm_*`, `fbclid`, `nocache`), audits HTTP status, `<title>`, `<h1>`, broken `<img>` tags, and duplicate JSON-LD `@type` blocks, captures headless `1440×900` + `390×844` screenshots when Edge/Chrome is present, or dispatches the full real-interaction QA contract (`:hover`/`:focus`/`:active`) to a role (`.tower/browser/BR-XXXX/report.json`).
+  - **Lesson Persistence & 150k Context Hygiene (`tower learn`, `tower_learn`, `/learn` / `/compact-check`)**: Saves versioned Markdown lesson playbooks (with `.history/` backups) into `.tower/skills/` (shared) or `roles/<role>/skills/` (role-scoped), and evaluates Swarm board, worker histories, conversations, and task rounds against the 150k token budget.
+  - **DSH Plugin Expansion (`packages/dsh-tower`)**: Expands registered tools from **19 to 29** (`assertSupportedJsonSchema` verified) and mounts **14 new mode chat `/slash` commands** (**16 total** including `/tower-guide` and `/塔台引导`), bundled into `tower plugin install` via `lib/modes.js`.
+  - **Offline `/modes` FDE Web Console (`src/control_tower/panel_modes.py`, `src/control_tower/panel.py`)**: Adds `GET /modes`, `GET /api/modes`, and loopback/same-origin guarded `POST /api/modes/action` alongside `/` HQ and `/swarm`, featuring a 4-KPI strip, interactive Mode Recommender with 1-click CLI & DSH command copy, and 8 accessible live workbenches.
+
+### How to use / 快速上手
+
+```bash
+# 1. Ask the deterministic router which mode fits your task / 智能选型推荐
+tower modes recommend "偶现死锁 Bug 需要先复现再查根因并由独立 QA 复核"
+
+# 2. Boundary interview -> numbered draft -> sign-off -> execute / 追问对齐 + 签字执行
+tower plan grill "重构多币种账单结算模块" --title "结算重构"
+tower plan draft "重构多币种账单结算模块" --plan-id PL-0001 --steps "定义模型" "实现核心逻辑" "补齐回归单测"
+tower plan approve PL-0001 --note "边界清晰，准予开工"
+
+# 3. Verifiable autonomous goal loop / 设立带真实校验命令的长期目标
+tower goal set "修复全部单元测试" --verify "python -m pytest -q" --role backend --max-iter 5
+tower goal check GL-0001
+
+# 4. 4-step bug hunt with independent reviewer gate / 四步排障与异体复查
+tower boost start "并发锁竞争报错" --role backend --reviewer qa
+
+# 5. Non-blocking Cron schedule & lesson capture / 非阻塞定时巡检与经验沉淀
+tower schedule add morning-check --cron "0 9 * * *" --action inbox --prompt "每日巡检未决队列"
+tower learn add "SQLite 锁超时防坑" --problem "并发写库锁冲突" --fix "启用 WAL 并串行写事务"
+
+# 6. Open the offline /modes web console / 打开离线模式武器库网页控制台
+tower panel   # Visit http://127.0.0.1:8787/modes
+```
+
+See [docs/antigravity-modes.md](docs/antigravity-modes.md) for the complete 10-mode guide, state machines, DSH slash commands, and `.tower/` file layout.
+
 ## [0.19.1] - 2026-12-04
 
 ### Changed

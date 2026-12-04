@@ -27,3 +27,5 @@ _resolve_conflicts.py
 tower.toml
 roles/
 .tower/
+.v2c/
+.video_agent/
