@@ -5,6 +5,20 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/): the Python package
 (`agent-control-tower`) and the DSH bundle (`dsh-tower`) share one version.
 
+## [0.19.1] - 2026-12-04
+
+### Changed
+
+- **Control Tower HQ (`/`) & Swarm (`/swarm`) UI overhaul (`src/control_tower/panel_hq.py`, `src/control_tower/panel_swarm.py`, `src/control_tower/panel_assets/hq.css`)**:
+  - Rebuilt `/` HQ into a calm, boss-first FDE minimal-white (default light) / linear-dark multi-view app shell (`今日工作台` / `团队成员` / `数据复盘` / `操作日志`) with a 228px left sidebar, 48px topbar, responsive mobile drawer & bottom bar, and zero CDN or external dependencies.
+  - Default `今日工作台` surfaces only decision-critical signals (Hero Decision Card, 3-metric KPI strip, inline `#askform`, and active-only work summary) instead of dumping idle bots and raw logs onto one screen.
+  - Redesigned `/swarm` to share the exact FDE app shell, `tower-hq-theme-v2` cross-tab theme sync, full Chinese/English (`?lang=zh` / `?lang=en`) localization, 3-KPI strip, slide-down worker spawner, and clean `@mention` message board.
+  - Parallelized `/api/snapshot` + `/api/stats` fetches with `AbortController` guards for instant project switching, zero unhandled promise rejections, and inline SVG favicons (zero `/favicon.ico` 404 console errors).
+
+### Removed
+
+- **3D Scene view (`/scene`, `/api/scene`)**: Removed `src/control_tower/panel_scene.py`, `src/control_tower/scene.py`, `tests/test_scene.py`, `tests/test_scene_account.py`, and all `/scene` navigation entries to keep the web console focused on `/` HQ and `/swarm`. Retained `src/control_tower/scene_actions.py` for `/api/ask` and `/api/actions`.
+
 ## [0.19.0] - 2026-11-28
 
 ### Added

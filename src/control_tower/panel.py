@@ -401,13 +401,14 @@ def make_handler(cfg: TowerConfig, allow_projects: bool = False):
                     return
                 self._send(200, body, "text/css; charset=utf-8")
                 return
-            if path == "/scene":
-                from .panel_scene import render as render_scene
-
-                lang = pick_lang(self.path.split("?", 1)[1] if "?" in self.path else "",
-                                 self.headers.get("Accept-Language", ""))
-                self._send(200, render_scene(cfg, lang).encode("utf-8"),
-                           "text/html; charset=utf-8")
+            if path == "/assets/hq.css":
+                asset = Path(__file__).resolve().parent / "panel_assets" / "hq.css"
+                try:
+                    body = asset.read_bytes()
+                except FileNotFoundError:
+                    self._send(404, b"not found", "text/plain; charset=utf-8")
+                    return
+                self._send(200, body, "text/css; charset=utf-8")
                 return
             if path == "/swarm":
                 from .panel_swarm import render as render_swarm
@@ -470,25 +471,6 @@ def make_handler(cfg: TowerConfig, allow_projects: bool = False):
                     "summary": str(report.get("summary") or "")[:600],
                     "checks": report.get("checks") or [],
                 }
-                self._send(200, json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                           "application/json; charset=utf-8")
-                return
-            if path == "/api/scene":
-                from .scene import build_scene
-
-                target = self._cfg_for(query, cfg)
-                if target is None:
-                    self._send(404, b'{"error":"unknown project"}', "application/json")
-                    return
-                try:
-                    from . import registry
-
-                    name = getattr(target, "name", "")
-                    colour = next((item.get("color") for item in registry.load_projects()
-                                   if item.get("name") == name), "#ea7a0c")
-                except Exception:
-                    colour = "#ea7a0c"
-                payload = build_scene(target, Board(target), project_color=colour or "#ea7a0c")
                 self._send(200, json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                            "application/json; charset=utf-8")
                 return
@@ -729,7 +711,7 @@ INSTANCE = uuid.uuid4().hex[:8]
 STARTED_AT = time.strftime("%Y-%m-%d %H:%M:%S")
 SOURCE_FILES = ("__init__.py", "panel.py", "panel_hq.py", "panel_swarm.py", "snapshot.py", "registry.py",
                 "analytics.py", "board.py", "config.py", "verify.py",
-                "scene.py", "scene_actions.py", "panel_scene.py")
+                "scene_actions.py")
 
 
 def source_fingerprint(directory: Path | None = None) -> str:
